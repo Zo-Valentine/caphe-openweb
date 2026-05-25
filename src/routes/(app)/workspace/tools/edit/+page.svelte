@@ -36,9 +36,10 @@
 			id: data.id,
 			name: data.name,
 			meta: data.meta,
-			content: data.content
+			content: data.content,
+			access_grants: data.access_grants
 		}).catch((error) => {
-			toast.error(error);
+			toast.error(`${error}`);
 			return null;
 		});
 
@@ -55,13 +56,22 @@
 		const id = $page.url.searchParams.get('id');
 
 		if (id) {
-			tool = await getToolById(localStorage.token, id).catch((error) => {
-				toast.error(error);
+			const res = await getToolById(localStorage.token, id).catch((error) => {
+				toast.error(`${error}`);
 				goto('/workspace/tools');
 				return null;
 			});
 
-			console.log(tool);
+			if (res && !res.write_access) {
+				toast.error($i18n.t('You do not have permission to edit this tool'));
+				goto('/workspace/tools');
+				return;
+			}
+
+			if (res) {
+				tool = res;
+				console.log(tool);
+			}
 		}
 	});
 </script>
@@ -73,14 +83,15 @@
 		name={tool.name}
 		meta={tool.meta}
 		content={tool.content}
-		on:save={(e) => {
-			saveHandler(e.detail);
+		accessGrants={tool.access_grants ?? []}
+		onSave={(value) => {
+			saveHandler(value);
 		}}
 	/>
 {:else}
 	<div class="flex items-center justify-center h-full">
 		<div class=" pb-16">
-			<Spinner />
+			<Spinner className="size-5" />
 		</div>
 	</div>
 {/if}
